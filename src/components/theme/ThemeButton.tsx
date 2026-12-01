@@ -1,21 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { ThemeIcon } from "@navikt/aksel-icons";
 import { Button, Tooltip } from "@navikt/ds-react";
-
-const emptySubscribe = () => () => {};
-
-// Only true once the client has hydrated. Avoids SSR/client hydration
-// mismatch without calling setState from an effect.
-function useIsClient() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
-}
+import { useIsClient } from "./useIsClient";
 
 function ThemeButton() {
   const { resolvedTheme, setTheme } = useTheme();

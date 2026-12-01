@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Criterion from "./criterion/Criterion";
-import type { AggregatedReport, CriterionType, Report } from "@src/types";
+import type { AggregatedReport, CriterionType, Report, Team } from "@src/types";
 import {
   updateAggregatedReport,
   updateReport,
@@ -17,6 +17,7 @@ import {
   Button,
   Checkbox,
   LocalAlert,
+  Select,
 } from "@navikt/ds-react";
 import _ from "lodash";
 import styles from "./CreateReport.module.css";
@@ -39,12 +40,15 @@ interface CreateReportProps {
   report: Report | AggregatedReport;
   reportType: "SINGLE" | "AGGREGATED";
   isAdmin: boolean;
+  /** Teams the user may move the report to: all teams for admins, own teams otherwise. */
+  teamOptions?: Team[];
 }
 
 const CreateReportInner = ({
   report,
   reportType,
   isAdmin,
+  teamOptions = [],
 }: CreateReportProps) => {
   const [criteriaData, setCriteriaData] = useState<CriterionType[]>(
     report.successCriteria,
@@ -58,6 +62,7 @@ const CreateReportInner = ({
     report.isPartOfNavNo,
   );
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [team, setTeam] = useState<Team | null>(report.team ?? null);
   const router = useRouter();
   const archive = report.archive ?? null;
   const isArchived = archive !== null;
@@ -94,9 +99,11 @@ const CreateReportInner = ({
         await updateAggregatedReport(report.reportId, updates);
       }
       setSaveState("saved");
+      return true;
     } catch (error) {
       console.error(error);
       setSaveState("error");
+      return false;
     }
   };
 
@@ -148,6 +155,28 @@ const CreateReportInner = ({
       handleMetadataChange.cancel();
     };
   }, [handleCriterionChange, handleMetadataChange]);
+
+  const selectableTeams =
+    team && !teamOptions.some((option) => option.id === team.id)
+      ? [team, ...teamOptions]
+      : teamOptions;
+  const canReassign =
+    reportType === "SINGLE" &&
+    canEdit &&
+    (isAdmin || teamOptions.some((option) => option.id !== team?.id));
+
+  const handleTeamChange = async (teamId: string) => {
+    const nextTeam = selectableTeams.find((option) => option.id === teamId);
+    if (!nextTeam || nextTeam.id === team?.id) return;
+    const previousTeam = team;
+    setTeam(nextTeam);
+    const saved = await updateReportData({ team: nextTeam });
+    if (saved) {
+      router.refresh();
+    } else {
+      setTeam(previousTeam);
+    }
+  };
 
   const handleCheckboxChange = () => {
     setIsPartOfNavNo((prev) => {
@@ -286,13 +315,16 @@ const CreateReportInner = ({
                   ))}
           </ul>
         </Tabs.Panel>
-        <Tabs.Panel value="metadata" className={styles.tabContent}>
+        <Tabs.Panel
+          value="metadata"
+          className={`${styles.tabContent} ${styles.metadataPanel}`}
+        >
           <section className={styles.metadata}>
             {report?.created && <p>Opprettet: {formatDate(report?.created)}</p>}
             {report?.author?.email && (
               <p>Opprettet av: {report.author.email}</p>
             )}
-            {report?.team?.name && <p>Ansvarlig team: {report.team.name}</p>}
+            {!canReassign && team?.name && <p>Ansvarlig team: {team.name}</p>}
             {report?.lastChanged && (
               <p>Sist endret: {formatDate(report?.lastChanged)}</p>
             )}
@@ -300,6 +332,26 @@ const CreateReportInner = ({
               <p>Sist endret av: {report.lastUpdatedBy}</p>
             )}
           </section>
+          {canReassign && (
+            <Select
+              label="Ansvarlig team"
+              description="Endringen lagres med en gang."
+              name="team"
+              value={team?.id ?? ""}
+              onChange={(e) => handleTeamChange(e.target.value)}
+            >
+              {!team && (
+                <option value="" disabled>
+                  Velg team
+                </option>
+              )}
+              {selectableTeams.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </Select>
+          )}
           <TextField
             label="Rapportnavn"
             id="report-name"

@@ -1,0 +1,63 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.homeLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ax-text-neutral);
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  border-radius: var(--ax-radius-4);
+}
+
+.homeLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.menuButton {
+  border-radius: var(--ax-radius-full);
+  padding-inline: 1.125rem;
+}
+
+.menu {
+  width: min(20rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+}
+
+.navLink {
+  min-height: 2.75rem;
+}
+
+.navLink[aria-current="page"] {
+  font-weight: 650;
+  background-color: var(--ax-bg-neutral-soft);
+  box-shadow: inset 3px 0 var(--ax-border-focus);
+}
+
+.homeLink:focus-visible {
+  outline: 3px solid var(--ax-border-focus);
+  outline-offset: 3px;
+}
+
+.accountLabel {
+  display: block;
+  color: var(--ax-text-subtle);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.email {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  margin-top: 0.25rem;
+}

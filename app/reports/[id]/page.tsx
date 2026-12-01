@@ -3,7 +3,7 @@ import NotFound from "@/components/notFound/NotFound";
 import { getOboToken } from "@/utils/server/getOboToken";
 import { getAuthToken } from "@/utils/server/getAuthToken";
 import { apiUrl } from "@/utils/server/urls";
-import type { Report, User } from "@src/types";
+import type { Report, Team, User } from "@src/types";
 
 async function getData(id: string) {
   const token = await getAuthToken();
@@ -31,7 +31,7 @@ async function getData(id: string) {
   if (!reportResponse.ok) {
     const reportText = await reportResponse.text();
     console.error(`Report API error (${reportResponse.status}):`, reportText);
-    return { report: null, user: null, notFound: true };
+    return { report: null, user: null, teamOptions: [], notFound: true };
   }
 
   if (!userResponse.ok) {
@@ -43,7 +43,24 @@ async function getData(id: string) {
   const report: Report = await reportResponse.json();
   const user: User = await userResponse.json();
 
-  return { report, user, notFound: false };
+  let teamOptions: Team[] = user.teams;
+  if (user.isAdmin) {
+    const teamsResponse = await fetch(`${apiUrl}/api/teams`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Bearer ${oboToken}`,
+      },
+    });
+    if (teamsResponse.ok) {
+      teamOptions = await teamsResponse.json();
+    } else {
+      console.error(`Teams API error (${teamsResponse.status})`);
+    }
+  }
+
+  return { report, user, teamOptions, notFound: false };
 }
 
 export default async function ReportPage({
@@ -52,13 +69,18 @@ export default async function ReportPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { report, user, notFound } = await getData(id);
+  const { report, user, teamOptions, notFound } = await getData(id);
 
   if (notFound || !report || !user) {
     return <NotFound resourceType="rapport" />;
   }
 
   return (
-    <CreateReport report={report} reportType="SINGLE" isAdmin={user.isAdmin} />
+    <CreateReport
+      report={report}
+      reportType="SINGLE"
+      isAdmin={user.isAdmin}
+      teamOptions={teamOptions}
+    />
   );
 }

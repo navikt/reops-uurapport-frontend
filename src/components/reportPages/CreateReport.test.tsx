@@ -224,3 +224,71 @@ describe("CreateReport a11y", () => {
     ).toHaveFocus();
   });
 });
+
+describe("CreateReport team reassignment", () => {
+  const teamA = { id: "a", name: "Team A", email: "a@nav.no", members: [] };
+  const teamB = { id: "b", name: "Team B", email: "b@nav.no", members: [] };
+  const withTeam = { ...report, team: teamA } as unknown as Report;
+
+  const renderMetadata = (
+    props: Partial<Parameters<typeof CreateReport>[0]>,
+  ) => {
+    currentSearch = "tab=metadata";
+    return render(
+      <CreateReport
+        report={withTeam}
+        reportType="SINGLE"
+        isAdmin={false}
+        {...props}
+      />,
+    );
+  };
+
+  it("shows read-only team when the user has no other team to move to", () => {
+    renderMetadata({ teamOptions: [teamA] });
+    expect(screen.getByText("Ansvarlig team: Team A")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /Ansvarlig team/ }),
+    ).toBeNull();
+  });
+
+  it("lets a member move the report to another of their teams", async () => {
+    renderMetadata({ teamOptions: [teamA, teamB] });
+    const select = screen.getByRole("combobox", { name: /Ansvarlig team/ });
+    await act(async () => {
+      fireEvent.change(select, { target: { value: "b" } });
+    });
+    expect(updateReport).toHaveBeenCalledWith("r1", { team: teamB });
+    expect(select).toHaveValue("b");
+  });
+
+  it("reverts the selection when the save fails", async () => {
+    vi.mocked(updateReport).mockRejectedValueOnce(new Error("403"));
+    renderMetadata({ teamOptions: [teamA, teamB] });
+    const select = screen.getByRole("combobox", { name: /Ansvarlig team/ });
+    await act(async () => {
+      fireEvent.change(select, { target: { value: "b" } });
+    });
+    expect(select).toHaveValue("a");
+  });
+
+  it("does not offer reassignment without write access or on aggregated reports", () => {
+    const { unmount } = renderMetadata({
+      report: { ...withTeam, hasWriteAccess: false } as Report,
+      isAdmin: false,
+      teamOptions: [teamA, teamB],
+    });
+    expect(
+      screen.queryByRole("combobox", { name: /Ansvarlig team/ }),
+    ).toBeNull();
+    unmount();
+    renderMetadata({
+      reportType: "AGGREGATED",
+      isAdmin: true,
+      teamOptions: [teamA, teamB],
+    });
+    expect(
+      screen.queryByRole("combobox", { name: /Ansvarlig team/ }),
+    ).toBeNull();
+  });
+});
