@@ -30,6 +30,7 @@ jobs:
     secrets: inherit
     permissions:
       contents: read
+      packages: read
 
   build-dev:
     name: "build dev image"
