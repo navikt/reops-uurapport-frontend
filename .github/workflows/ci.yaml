@@ -1,31 +1,41 @@
-name: "CI"
-run-name: "CI"
+name: 'CI'
 
 on:
   pull_request:
-    branches:
-      - main
   workflow_call:
 
+permissions:
+  contents: read
+  packages: read
+
+# Cancel in-progress runs for the same branch/PR so stale runs don't waste minutes.
+# github.workflow is the calling workflow, so Release and Deploy to dev on the same branch don't cancel each other.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: "build"
-    runs-on: "ubuntu-latest"
-    permissions:
-      contents: read
+  build:
+    name: 'Build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: "actions/checkout@v7"
-      - uses: pnpm/action-setup@v6
-      - uses: "actions/setup-node@v7"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          registry-url: "https://npm.pkg.github.com"
-          cache: "pnpm"
+          registry-url: 'https://npm.pkg.github.com'
+          cache: pnpm
 
-      - name: "Install dependencies"
-        run: "pnpm install --frozen-lockfile"
+      - name: 'Install dependencies'
+        run: pnpm install --frozen-lockfile
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
 
-      - name: "Build application"
-        run: "pnpm run build"
+      - name: 'Build'
+        run: pnpm run build

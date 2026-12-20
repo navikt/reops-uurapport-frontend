@@ -64,3 +64,13 @@ Obs: Husk at den prøver å få tilgang til tokens, som du sikkert ikke har på 
 ## Endpoints
 
 En oversikt over endepunkter: https://uurapport.ekstern.dev.nav.no/static/openapi
+
+## Deployments
+
+Dev is this app's test environment, so any branch can be deployed there.
+
+| Workflow | Trigger | Behaviour |
+|---|---|---|
+| `CI` | Pull requests | Build. |
+| `Deploy to dev` | Manually, choose the branch in "Use workflow from" | CI, build and deploy to dev, using shared workflows in [navikt/reops-workflows](https://github.com/navikt/reops-workflows). |
+| `Deploy` | Push to `main`, manually, or daily at 03:00 UTC | Push to `main` deploys to dev and creates a `dev-*` tag. Run manually with `prod` to promote the newest `dev-*` image to prod. The daily run rebuilds the newest `prod-*` tag on fresh base images. |
